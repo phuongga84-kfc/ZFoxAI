@@ -1,5 +1,7 @@
 # ZFoxAI
 
+Gửi ảnh JPG, PNG hoặc WebP tối đa 10 MB để Gemini đọc. Chat riêng nhận ảnh có hoặc không có chú thích. Trong nhóm, đặt tag bot ở đầu chú thích của ảnh, ví dụ `@Tên bot giải bài trong ảnh`. Bot lưu phần trả lời dạng chữ trong lịch sử, nên có thể hỏi tiếp về kết quả.
+
 Bot nhận tin nhắn riêng và trả lời khi được tag ở đầu tin nhắn nhóm. Ví dụ, gửi `@Tên bot ai chưa đóng quỹ?` trong nhóm, hoặc gửi `ai chưa đóng quỹ?` khi nhắn riêng. Mọi người trong nhóm đều có thể đọc kết quả người có quyền vừa yêu cầu.
 
 ## Cấu hình

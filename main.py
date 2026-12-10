@@ -55,7 +55,7 @@ async def main():
             raise SystemExit("Chưa xác định được tên tag. Hãy cấu hình ZALO_BOT_MENTION_NAME.")
 
         mention_pattern = re.compile(
-            rf"@{re.escape(mention_name)}\s+(.+)", re.IGNORECASE | re.DOTALL
+            rf"@{re.escape(mention_name)}(?:\s+(.+))?$", re.IGNORECASE | re.DOTALL
         )
         if me.can_join_groups is False:
             logging.warning("Bot chưa được phép tham gia nhóm. Kiểm tra quyền trong Zalo Bot Creator.")

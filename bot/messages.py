@@ -2,24 +2,29 @@ import logging
 
 from google.genai import types
 
+from bot.images import DEFAULT_IMAGE_QUESTION, ImageReadError, load_image_part
+
 ZALO_MESSAGE_LIMIT = 2000
 
 
 async def handle_message(bot, message, mention_pattern, gemini, model, generation_config, history, classes=None):
-    if not message or not message.text or not message.chat or message.chat.type not in ("GROUP", "PRIVATE"):
+    if not message or not message.chat or message.chat.type not in ("GROUP", "PRIVATE"):
         return
 
     sender = message.from_user
     if not sender or sender.is_bot or not sender.id:
         return
 
-    prompt = message.text.strip()
+    photo_url = getattr(message, "photo_url", None)
+    is_photo = bool(photo_url) or getattr(message, "message_type", None) == "CHAT_PHOTO"
+    text = (getattr(message, "caption", None) or message.text) if is_photo else message.text
+    prompt = (text or "").strip()
     if message.chat.type == "GROUP":
         match = mention_pattern.match(prompt)
         if not match:
             return
-        prompt = match.group(1).strip()
-    if not prompt:
+        prompt = (match.group(1) or "").strip()
+    if not prompt and not is_photo:
         return
     chat_id = message.chat.id
     async def reply(text):
@@ -28,13 +33,13 @@ async def handle_message(bot, message, mention_pattern, gemini, model, generatio
             if chunk:
                 await bot.send_message(chat_id, chunk, reply_to_message_id=message.message_id)
 
-    if prompt.casefold() == "/clear":
+    if not is_photo and prompt.casefold() == "/clear":
         history.clear(chat_id, sender.id)
         await reply("Đã xóa lịch sử của bạn trong cuộc trò chuyện này.")
         return
 
     recent_turns = history.get(chat_id, sender.id)
-    if classes is not None:
+    if classes is not None and not is_photo:
         try:
             result = await classes.dispatch(
                 message, prompt,
@@ -56,7 +61,15 @@ async def handle_message(bot, message, mention_pattern, gemini, model, generatio
     display_name = " ".join((sender.display_name or "").split())
     if display_name:
         current_parts.append(types.Part(text=f"Tên hiển thị của người nhắn trên Zalo: {display_name}"))
-    current_parts.append(types.Part(text=prompt))
+    if is_photo:
+        try:
+            current_parts.append(await load_image_part(photo_url))
+        except ImageReadError as error:
+            await reply(str(error))
+            return
+        current_parts.append(types.Part(text=prompt or DEFAULT_IMAGE_QUESTION))
+    else:
+        current_parts.append(types.Part(text=prompt))
     contents.append(types.UserContent(parts=current_parts))
 
     try:
@@ -74,4 +87,4 @@ async def handle_message(bot, message, mention_pattern, gemini, model, generatio
         return
 
     await reply(answer)
-    history.add(chat_id, sender.id, prompt, answer)
+    history.add(chat_id, sender.id, ("[Ảnh gửi qua Zalo] " + prompt).strip() if is_photo else prompt, answer)
